@@ -13,17 +13,18 @@ Open the live link in the **About** section of this repository.
 3. The first player to buzz fills your screen and their sound plays.
 4. Tap **Reset buzzers** (or press the space bar) for the next question.
 
-The host also has sound effect buttons: **Correct**, **Wrong**, **Drumroll**, **Applause** and **Time's up**.
-
 Keep the host screen open during the game.
 
 **Players**
 
 1. Scan the QR code, or open the link and type the code.
 2. Enter your name and tap **Join**.
-3. Hit the big button to buzz in.
+3. Tap the buzzers to hear them, then tap **Use this buzzer** on your favorite.
+4. Hit the big button to buzz in.
 
-Each player gets one of 10 buzzers with its own color and sound. Tap **Change my buzzer** to pick another. With more than 10 players, some share a sound.
+Taken buzzers are grayed out. Once all 10 are taken, extra players can share one. Tap **Change my buzzer** to switch between questions.
+
+**The buzzers:** classic buzzer, duck, cow, trumpet, evil laugh, drums, ding dong, electric guitar, boing and clown horn.
 
 ## Download and run your own copy
 
