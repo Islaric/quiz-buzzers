@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Quiz buzzers</title>
+<meta name="description" content="Buzz in on your own phone. The host shares a code, players join, and the first buzz wins.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:#ffd21f;color:#25130a;font:700 17px/1.4 Nunito,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{min-height:100%;max-width:1100px;margin:auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+h1,h2,.code,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,8vw,60px)}h2{font-size:24px}
+p{margin:0}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.k{min-height:52px;padding:0 24px;border:0;border-radius:26px;background:#25130a;color:#fff;font-size:18px}
+.k:disabled{opacity:.35;cursor:default}
+.t{min-height:44px;padding:0 4px;border:0;background:none;text-decoration:underline;white-space:nowrap}
+#home{justify-content:center;max-width:460px;gap:20px}
+form{display:grid;gap:12px;background:#fff;padding:20px;border-radius:20px}
+label{display:grid;gap:4px}
+input{font:inherit;font-size:20px;height:52px;width:100%;padding:0 14px;border:2px solid #25130a;border-radius:12px;background:#fff;color:#25130a}
+#code{text-transform:uppercase;letter-spacing:.2em}
+:focus-visible{outline:4px solid #25130a;outline-offset:2px}
+.dome{transition:transform .07s}
+.down .dome{transform:translateY(13px)}
+svg{display:block;overflow:visible;pointer-events:none}
+.join{display:flex;align-items:center;gap:18px;background:#fff;border-radius:20px;padding:16px}
+.code{font-size:clamp(52px,13vw,96px);letter-spacing:.06em}
+#qr{flex:none;width:clamp(96px,26vw,160px)}#qr svg{width:100%;height:auto}
+.stage{flex:1;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;min-height:230px}
+.big{font-size:clamp(44px,12vw,120px);overflow-wrap:anywhere}
+#hdome svg{width:clamp(130px,30vw,240px)}
+#fx{display:flex;flex-wrap:wrap;gap:8px}
+#fx button{flex:1 1 100px;min-height:48px;padding:0 12px;border:2px solid #25130a;border-radius:24px;background:#fff;white-space:nowrap}
+#fx button:active{background:#25130a;color:#fff}
+#list{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+#list li{display:flex;align-items:center;gap:8px;background:#fff;border-radius:20px;padding:4px 14px 4px 8px;overflow-wrap:anywhere}
+#list svg{width:36px;flex:none}
+#list .away{opacity:.45}
+#buzz{border:0;background:none;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;border-radius:30px}
+#buzz svg{width:min(86vw,62vh,460px)}
+#buzz.off{opacity:.35}
+#say{font-size:clamp(30px,9vw,56px)}
+#pick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding-top:8px}
+#pick button{border:0;background:none;padding:6px 2px;min-height:44px;font-size:13px;line-height:1.15;border-radius:12px}
+#pick button[aria-pressed=true]{background:#fff}
+#pick button:disabled{opacity:.3}
+#pick svg{width:100%;max-width:80px;margin:0 auto 4px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline}
+#net{position:fixed;inset:auto 0 0;padding:10px 16px;background:#25130a;color:#fff;text-align:center}
+@media(prefers-reduced-motion:reduce){.dome{transition:none}}
+</style></head><body>
+
+<main id="home">
+  <h1>Quiz buzzers</h1>
+  <form id="joinform" autocomplete="off">
+    <h2>Join a game</h2>
+    <label for="code">Game code<input id="code" maxlength="4" autocapitalize="characters" autocorrect="off" spellcheck="false" required></label>
+    <label for="name">Your name<input id="name" maxlength="20" required></label>
+    <button class="k">Join</button>
+  </form>
+  <p>Running the quiz? <button class="t" id="hostbtn">Host a game</button></p>
+</main>
+
+<main id="host" hidden>
+  <div class="join">
+    <div style="flex:1"><p id="where">Join with this code</p><div class="code" id="hcode"></div></div>
+    <div id="qr"></div>
+  </div>
+  <div class="stage" role="status"><div id="hdome"></div><div class="big" id="hsay"></div></div>
+  <button class="k" id="next">Reset buzzers</button>
+  <div id="fx" role="group" aria-label="Sound effects"></div>
+  <div class="bar"><h2 id="count"></h2><button class="t" id="end">End game</button></div>
+  <ul id="list"></ul>
+</main>
+
+<main id="play" hidden>
+  <div class="bar"><p id="who"></p><button class="t" id="leave">Leave</button></div>
+  <div class="stage"><div class="big" id="say" role="status"></div><button id="buzz" class="off" aria-label="Buzz"></button></div>
+  <details><summary>Change my buzzer</summary><div id="pick"></div></details>
+</main>
+<p id="net" role="status" hidden></p>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+/* ---------- Sounds: each is a function (context, output, start time) ---------- */
+const tone=(c,out,t,d,f,type='sine',v=.3,bend)=>{
+  const o=c.createOscillator(),g=c.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);
+  if(bend)bend(o.frequency,t);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);
+  g.gain.setValueAtTime(v,t+d-.03);g.gain.linearRampToValueAtTime(0,t+d);
+  o.connect(g).connect(out);o.start(t);o.stop(t+d);
+};
+const bell=(c,out,t,d,f,v=.35)=>[[1,1],[2.01,.4],[3.02,.18]].forEach(([m,a])=>{
+  const o=c.createOscillator(),g=c.createGain();
+  o.frequency.value=f*m;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*a,t+.005);
+  g.gain.exponentialRampToValueAtTime(.0005,t+d);
+  o.connect(g).connect(out);o.start(t);o.stop(t+d);
+});
+const noise=(c,out,t,d,freq,type='highpass',v=.4)=>{
+  const b=c.createBuffer(1,Math.ceil(c.sampleRate*d),c.sampleRate),a=b.getChannelData(0);
+  for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
+  const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+  s.buffer=b;f.type=type;f.frequency.value=freq;
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+d);
+  s.connect(f).connect(g).connect(out);s.start(t);
+};
+const drum=(c,out,t,f)=>{tone(c,out,t,.16,f,'triangle',.5,(p,t)=>p.exponentialRampToValueAtTime(f*.5,t+.15));noise(c,out,t,.12,1500,'highpass',.35)};
+
+const sounds=[
+  ['Classic buzz','#e3262e',(c,o,t)=>[155,164,311].forEach(f=>tone(c,o,t,.9,f,'sawtooth',.2))],
+  ['Bright ding','#17a34a',(c,o,t)=>{bell(c,o,t,.5,1047);bell(c,o,t+.13,1.3,1568)}],
+  ['Air horn','#1669e8',(c,o,t)=>[[0,.16],[.22,.16],[.44,.95]].forEach(([s,d])=>[466,470,587,698].forEach(f=>tone(c,o,t+s,d,f,'sawtooth',.13,(p,t)=>{p.setValueAtTime(f*.9,t);p.linearRampToValueAtTime(f,t+.05)})))],
+  ['Doorbell','#f47b12',(c,o,t)=>{bell(c,o,t,1.1,659,.45);bell(c,o,t+.5,1.6,523,.45)}],
+  ['Boing','#e8449a',(c,o,t)=>tone(c,o,t,.9,200,'triangle',.55,(p,t)=>{for(let i=0;i<=45;i++){const x=i/50;p.linearRampToValueAtTime(260+260*x+170*Math.exp(-3*x)*Math.sin(x*62),t+x)}})],
+  ['Laser','#7a35d8',(c,o,t)=>[0,.17,.34].forEach(s=>tone(c,o,t+s,.16,2400,'square',.2,(p,t)=>p.exponentialRampToValueAtTime(160,t+.15)))],
+  ['Sad trombone','#8a4b22',(c,o,t)=>{
+    const l=c.createBiquadFilter();l.type='lowpass';l.frequency.value=1300;l.connect(o);
+    [[0,.34,311],[.38,.34,294],[.76,.34,277]].forEach(([s,d,f])=>tone(c,l,t+s,d,f,'sawtooth',.45));
+    tone(c,l,t+1.14,1.2,262,'sawtooth',.45,(p,t)=>{for(let i=1;i<=24;i++){const x=i/20;p.linearRampToValueAtTime(262-22*x+9*Math.sin(x*36),t+x)}})}],
+  ['Siren','#0b9aa8',(c,o,t)=>tone(c,o,t,2.4,600,'square',.2,(p,t)=>{for(let i=0;i<3;i++){p.linearRampToValueAtTime(1300,t+i*.8+.4);p.linearRampToValueAtTime(600,t+i*.8+.8)}})],
+  ['Rimshot','#f4f1ea',(c,o,t)=>{drum(c,o,t,220);drum(c,o,t+.17,160);noise(c,o,t+.42,1.1,6000,'highpass',.6);drum(c,o,t+.42,120)}],
+  ['Old phone','#3b3b44',(c,o,t)=>[0,.65].forEach(s=>{for(let i=0;i<10;i++)bell(c,o,t+s+i*.045,i==9?.5:.12,i%2?1480:1180,.3)})]
+];
+// Sound effects for the host's screen
+const effects=[
+  ['Correct',(c,o,t)=>[523,659,784,1047].forEach((f,i)=>bell(c,o,t+i*.09,i===3?1.2:.4,f,.4))],
+  ['Wrong',(c,o,t)=>[[0,.28,196],[.34,.7,139]].forEach(([s,d,f])=>[f,f*1.03].forEach(x=>tone(c,o,t+s,d,x,'sawtooth',.25)))],
+  ['Drumroll',(c,o,t)=>{for(let i=0;i<46;i++)noise(c,o,t+i*.05,.09,900+i%2*300,'highpass',.12+i*.005);drum(c,o,t+2.35,130);noise(c,o,t+2.35,1.3,5000,'highpass',.6)}],
+  ['Applause',(c,o,t)=>{
+    const d=3.2,r=c.sampleRate,b=c.createBuffer(1,r*d,r),a=b.getChannelData(0);
+    for(let n=0;n<900;n++){
+      const x=Math.random()*(d-.1),v=Math.min(1,x*3,(d-x)/1.3)*(.3+Math.random()*.7),s=Math.floor(x*r),l=Math.floor(r*.03);
+      for(let j=0;j<l;j++)a[s+j]+=(Math.random()*2-1)*v*Math.exp(-7*j/l)*.5;
+    }
+    const s=c.createBufferSource(),f=c.createBiquadFilter();s.buffer=b;f.type='bandpass';f.frequency.value=1500;f.Q.value=.6;s.connect(f).connect(o);s.start(t);
+  }],
+  ['Time’s up',(c,o,t)=>[[0,.18],[.26,.18],[.52,.9]].forEach(([s,d])=>[440,660].forEach(f=>tone(c,o,t+s,d,f,'square',.15)))]
+];
+let ctx,out,current;
+const unlock=()=>{
+  try{
+    if(!ctx){
+      // Lets iPhones play even with the ring switch on silent, where supported.
+      try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+      ctx=new (self.AudioContext||self.webkitAudioContext)();
+      out=ctx.createDynamicsCompressor();out.connect(ctx.destination);
+    }
+    if(ctx.state!=='running')ctx.resume().catch(()=>{});
+  }catch{}
+};
+const sound=i=>play(sounds[i][2]);
+const play=f=>{
+  if(!ctx||ctx.state!=='running')return;
+  if(current)current.disconnect();
+  current=ctx.createGain();current.connect(out);
+  f(ctx,current,ctx.currentTime+.01);
+};
+addEventListener('click',unlock,true);
+
+/* ---------- Helpers ---------- */
+const $=i=>document.getElementById(i);
+let clip=0;
+const dome=i=>{const k='c'+clip++;return `<svg viewBox="0 0 145 100" aria-hidden="true"><ellipse cx="72" cy="80" rx="66" ry="19" fill="#c98f00"/><path d="M10 66v9a62 19 0 0 0 124 0v-9z" fill="#120904"/><ellipse cx="72" cy="66" rx="62" ry="19" fill="#4a3428"/><clipPath id="${k}"><path d="M0-20h145v84h-24a49 14 0 0 1-98 0h-23z"/></clipPath><g clip-path="url(#${k})"><g class="dome"><path d="M23 64C23 22 44 8 72 8s49 14 49 56a49 14 0 0 1-98 0z" fill="${sounds[i][1]}"/><path d="M121 64C121 22 100 8 72 8c22 8 34 26 32 65 11-2 17-5 17-9z" fill="#000" opacity=".18"/><path d="M36 42c3-14 11-21 23-24" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".75"/></g></g></svg>`};
+const save=(k,v)=>{try{v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,JSON.stringify(v))}catch{}};
+const load=k=>{try{return JSON.parse(sessionStorage.getItem(k))}catch{return null}};
+const LETTERS='ABCDEFGHJKLMNPQRSTUVWXYZ';
+const rand=(n,set)=>[...crypto.getRandomValues(new Uint32Array(n))].map(x=>set[x%set.length]).join('');
+const show=v=>['home','host','play'].forEach(x=>$(x).hidden=x!==v);
+const okI=i=>Number.isInteger(i)&&i>=0&&i<sounds.length;
+const awake=async()=>{try{await navigator.wakeLock.request('screen')}catch{}};
+
+/* ---------- Connection ----------
+   Phones talk through two free public message relays at once, so a game
+   survives one of them being down. Only the code, names and buzzes are sent. */
+const RELAYS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+let links=[],netTimer;
+const connect=(code,from,got)=>{
+  close();
+  if(!self.mqtt){$('net').textContent='Could not load. Check your internet connection and refresh.';$('net').hidden=false;return}
+  const base='quiz-buzzers-v1/'+code+'/';
+  links=RELAYS.map(url=>{
+    const c=mqtt.connect(url,{reconnectPeriod:1500,connectTimeout:8000,keepalive:20,queueQoSZero:false});
+    c.on('connect',()=>c.subscribe(base+from));
+    c.on('message',(t,b)=>{let m;try{m=JSON.parse(b.toString())}catch{return}if(m&&typeof m==='object')got(m)});
+    c.on('error',()=>{});
+    return {c,base};
+  });
+  netTimer=setInterval(()=>{
+    const ok=links.some(l=>l.c.connected);
+    $('net').textContent='Connecting…';$('net').hidden=ok;
+  },1000);
+};
+const send=(to,m)=>links.forEach(l=>{if(l.c.connected)l.c.publish(l.base+to,JSON.stringify(m))});
+const close=()=>{links.forEach(l=>l.c.end());links=[];clearInterval(netTimer);$('net').hidden=true};
+
+/* ---------- Host: keeps the player list and decides who was first ---------- */
+let G=null,lastPub=0,seen={};
+const publish=()=>{lastPub=Date.now();send('state',{seq:G.seq,round:G.round,win:G.win,players:G.players})};
+const changed=()=>{G.seq++;save('host',G);publish();drawHost()};
+const freeBuzzer=()=>{
+  const used=sounds.map((_,i)=>G.players.filter(p=>p.i===i).length);
+  return used.indexOf(Math.min(...used));
+};
+const fromPlayer=m=>{
+  if(!G||typeof m.id!=='string'||m.id.length!==12)return;
+  let p=G.players.find(p=>p.id===m.id);
+  if(m.t==='bye'){if(p){G.players=G.players.filter(x=>x!==p);changed()}return}
+  const back=!(Date.now()-seen[m.id]<9000);
+  seen[m.id]=Date.now();
+  if(m.t==='hi'){
+    let ch=back;
+    if(!p){
+      const name=typeof m.name==='string'?m.name.trim().slice(0,20):'';
+      if(!name||G.players.length>=60)return;
+      p={id:m.id,name,i:freeBuzzer()};G.players.push(p);ch=true;
+    }
+    if(okI(m.want)&&m.want!==p.i&&!G.players.some(x=>x.i===m.want)){p.i=m.want;ch=true}
+    if(ch)changed();else if(Date.now()-lastPub>700)publish();
+  }
+  if(m.t==='buzz'&&p&&m.round===G.round){
+    if(!G.win){G.win={...p};changed();sound(p.i)}else publish();
+  }
+};
+const drawHost=()=>{
+  $('hdome').innerHTML=G.win?dome(G.win.i):'';
+  $('hsay').textContent=G.win?G.win.name:G.players.length?'Ready to buzz':'Waiting for players';
+  $('next').disabled=!G.win;
+  $('count').textContent=G.players.length===1?'1 player':G.players.length+' players';
+  $('list').replaceChildren(...G.players.map(p=>{
+    const li=document.createElement('li'),s=document.createElement('span');
+    li.innerHTML=dome(p.i);s.textContent=p.name;li.append(s);
+    li.classList.toggle('away',!(Date.now()-seen[p.id]<9000));
+    return li;
+  }));
+};
+let hostTimer;
+const startHost=g=>{
+  G=g||{code:rand(4,LETTERS),seq:Date.now(),round:1,win:null,players:[]};
+  save('host',G);show('host');awake();
+  $('hcode').textContent=G.code;
+  const web=/^https?:$/.test(location.protocol),url=location.href.split('#')[0]+'#'+G.code;
+  $('where').textContent=web?'Scan, or join at '+(location.host+location.pathname).replace(/index\.html$/,''):'Join with this code';
+  $('where').style.overflowWrap='anywhere';
+  $('qr').innerHTML='';
+  if(web&&self.qrcode){const q=qrcode(0,'M');q.addData(url);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}
+  connect(G.code,'players',fromPlayer);
+  clearInterval(hostTimer);hostTimer=setInterval(()=>{publish();drawHost()},2500);
+  drawHost();
+};
+const next=()=>{if(G&&G.win){G.win=null;G.round++;changed()}};
+$('hostbtn').addEventListener('click',()=>startHost());
+$('next').addEventListener('click',next);
+addEventListener('keydown',e=>{if(G&&e.code==='Space'&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();next()}});
+$('fx').innerHTML=effects.map(([n],i)=>`<button data-i="${i}">${n}</button>`).join('');
+$('fx').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  b.blur(); // so the space bar still resets the buzzers
+  play(effects[b.dataset.i][1]);
+});
+let endT;
+$('end').addEventListener('click',()=>{
+  if(!endT){$('end').textContent='Tap again to end';endT=setTimeout(()=>{endT=0;$('end').textContent='End game'},3000);return}
+  clearTimeout(endT);endT=0;$('end').textContent='End game';
+  clearInterval(hostTimer);send('state',{end:1,seq:G.seq+1});
+  G=null;save('host',null);setTimeout(close,300);show('home');
+});
+
+/* ---------- Player ---------- */
+let P=null,S=null,heard=0,joined=0,pending=0,playTimer,buzzTimer;
+const hi=want=>send('players',{t:'hi',id:P.id,name:P.name,want});
+const me=()=>S&&S.players.find(p=>p.id===P.id);
+const fromHost=m=>{
+  if(!P||typeof m.seq!=='number'||(S&&m.seq<S.seq))return;
+  if(m.end){leave('The host ended the game.');return}
+  if(!Array.isArray(m.players)||!Number.isInteger(m.round))return;
+  if(!m.players.every(p=>p&&okI(p.i)&&typeof p.name==='string')||(m.win&&!(okI(m.win.i)&&typeof m.win.name==='string')))return;
+  const before=S;heard=Date.now();S=m;
+  if(!before||before.round!==m.round)pending=0;
+  if(m.win){
+    pending=0;
+    if(m.win.id===P.id&&before&&!(before.win&&before.round===m.round))sound(m.win.i);
+  }
+  if(!before||before.seq!==m.seq)drawPlay();
+};
+let shape='';
+const drawPlay=()=>{
+  const p=me(),live=p&&Date.now()-heard<9000;
+  const ready=live&&!S.win;
+  $('say').textContent=!live?(Date.now()-joined>9000?(S?'Waiting for the host…':'No game found. Check the code.'):'Joining…')
+    :S.win?(S.win.id===P.id?'You’re first!':S.win.name+' was first'):pending?'Buzzing…':'Buzz!';
+  $('buzz').classList.toggle('off',!(ready||(live&&S.win.id===P.id)));
+  $('buzz').setAttribute('aria-disabled',!ready);
+  const i=p?p.i:0,taken=S?S.players.filter(x=>x.id!==P.id).map(x=>x.i):[],key=i+'|'+taken;
+  if(key!==shape){
+    shape=key;$('buzz').innerHTML=dome(i);
+    $('pick').innerHTML=sounds.map(([n],j)=>`<button data-i="${j}" aria-pressed="${j===i}"${taken.includes(j)&&j!==i?' disabled':''}>${dome(j)}${n}</button>`).join('');
+  }
+};
+const startPlay=p=>{
+  P=p;S=null;pending=0;shape='';joined=Date.now();
+  save('play',P);show('play');awake();
+  $('who').textContent=P.name+' · game '+P.code;
+  connect(P.code,'state',fromHost);
+  links.forEach(l=>l.c.on('connect',()=>setTimeout(()=>P&&hi(),200)));
+  clearInterval(playTimer);playTimer=setInterval(()=>{hi();drawPlay()},2500);
+  drawPlay();
+};
+const leave=msg=>{
+  if(!P)return;
+  clearInterval(playTimer);clearInterval(buzzTimer);
+  send('players',{t:'bye',id:P.id});P=S=null;save('play',null);
+  setTimeout(()=>{if(!P&&!G){close();if(msg){$('net').textContent=msg;$('net').hidden=false}}},300);
+  show('home');
+};
+const buzz=()=>{
+  if(!S||S.win||pending||!me()||Date.now()-heard>9000)return;
+  const round=pending=S.round,go=()=>{
+    if(!P||pending!==round){clearInterval(buzzTimer);return}
+    send('players',{t:'buzz',id:P.id,round});
+  };
+  // Resend until the host confirms who was first, in case a message is lost.
+  clearInterval(buzzTimer);go();buzzTimer=setInterval(go,400);drawPlay();
+};
+const B=$('buzz');
+B.addEventListener('pointerdown',e=>{if(e.button===0){B.classList.add('down');buzz()}});
+['pointerup','pointercancel','pointerleave'].forEach(x=>B.addEventListener(x,()=>B.classList.remove('down')));
+B.addEventListener('click',buzz);
+B.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{if(P&&e.code==='Space'&&!e.repeat&&!/BUTTON|SUMMARY/.test(e.target.tagName)){e.preventDefault();buzz()}});
+$('pick').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  sound(+b.dataset.i);hi(+b.dataset.i);
+});
+$('leave').addEventListener('click',()=>leave());
+$('joinform').addEventListener('submit',e=>{
+  e.preventDefault();
+  const code=$('code').value.trim().toUpperCase(),name=$('name').value.trim();
+  if(!/^[A-Z]{4}$/.test(code)){$('code').setCustomValidity('The code is 4 letters.');$('code').reportValidity();return}
+  if(!name){$('name').value='';$('name').reportValidity();return}
+  startPlay({id:rand(12,'abcdefghijklmnopqrstuvwxyz0123456789'),code,name});
+});
+$('code').addEventListener('input',()=>$('code').setCustomValidity(''));
+
+/* ---------- Start, refresh and waking up ---------- */
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden||!(G||P))return;
+  awake();links.forEach(l=>{if(!l.c.connected)l.c.reconnect()});
+  if(P)hi();else publish();
+});
+const fromLink=()=>{const c=location.hash.slice(1).toUpperCase();return /^[A-Z]{4}$/.test(c)?c:''};
+const link=fromLink(),oldHost=load('host'),oldPlay=load('play');
+$('code').value=link;
+if(oldHost)startHost(oldHost);
+else if(oldPlay&&(!link||link===oldPlay.code))startPlay(oldPlay);
+addEventListener('hashchange',()=>{const c=fromLink();if(c&&!G&&!(P&&P.code===c)){leave();$('code').value=c}});
+}
+</script></body></html>

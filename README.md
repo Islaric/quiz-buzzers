@@ -1,1 +1,47 @@
-# quiz-buzzers
+# Quiz Buzzers
+
+Buzz in on your own phone. The host shares a code, players join, and the first buzz wins. There's nothing to install and no account to create.
+
+## Play
+
+Open the live link in the **About** section of this repository.
+
+**Host**
+
+1. Tap **Host a game**. You'll see a 4-letter code and a QR code.
+2. Wait for everyone to join, then read out a question.
+3. The first player to buzz fills your screen and their sound plays.
+4. Tap **Reset buzzers** (or press the space bar) for the next question.
+
+The host also has sound effect buttons: **Correct**, **Wrong**, **Drumroll**, **Applause** and **Time's up**.
+
+Keep the host screen open during the game.
+
+**Players**
+
+1. Scan the QR code, or open the link and type the code.
+2. Enter your name and tap **Join**.
+3. Hit the big button to buzz in.
+
+Each player gets one of 10 buzzers with its own color and sound. Tap **Change my buzzer** to pick another. With more than 10 players, some share a sound.
+
+## Download and run your own copy
+
+1. Click the green **Code** button at the top of this page, then **Download ZIP**.
+2. Unzip it. The whole app is `index.html`.
+3. To get your own link, upload `index.html` to a public GitHub repository. Then open **Settings > Pages**, choose the `main` branch and click **Save**.
+
+You can also double-click `index.html` to host from a computer. Players still need the live link to join, and the QR code only appears on the live version.
+
+## Good to know
+
+- Every device needs an internet connection.
+- The first buzz to reach the host wins, so a slow connection can cost a player a moment.
+- Phones connect through free public message relays (EMQX and HiveMQ). Names and buzzes aren't private, so use first names or nicknames. The relays come with no uptime guarantee, so do a quick test before a big event.
+- It's made for friendly quizzes and isn't cheat-proof.
+
+## Something not working?
+
+- **No sound:** turn up the volume, turn off silent mode on iPhones, and tap the screen once.
+- **No game found:** check the code, and make sure the host's screen is open and awake.
+- **Stuck on "Connecting…":** some work and school networks block the relays. Try mobile data.
