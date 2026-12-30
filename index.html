@@ -32,6 +32,9 @@ svg{display:block;overflow:visible;pointer-events:none}
 #qr{flex:none;width:clamp(96px,26vw,160px)}#qr svg{width:100%;height:auto}
 .stage{flex:1;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;min-height:230px}
 .big{font-size:clamp(44px,12vw,120px);overflow-wrap:anywhere}
+#order{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0;padding:0;list-style:none;font-size:20px}
+#order li{display:flex;align-items:center;gap:8px;background:#fff;border-radius:24px;padding:6px 16px 6px 12px;overflow-wrap:anywhere}
+#order svg{width:36px;flex:none}
 #hsub{font-size:clamp(22px,5vw,40px)}#hsub:empty{display:none}
 #hdome svg{width:clamp(130px,30vw,240px)}
 #list{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
@@ -71,7 +74,7 @@ svg{display:block;overflow:visible;pointer-events:none}
     <div style="flex:1"><p id="where">Join with this code</p><div class="code" id="hcode"></div></div>
     <div id="qr"></div>
   </div>
-  <div class="stage" role="status"><div id="hdome"></div><div class="big" id="hsay"></div><p id="hsub"></p></div>
+  <div class="stage" role="status"><div id="hdome"></div><div class="big" id="hsay"></div><p id="hsub"></p><ol id="order"></ol></div>
   <button class="k" id="next">Start</button>
   <div class="bar"><h2 id="count"></h2><button class="t" id="end">End game</button></div>
   <ul id="list"></ul>
@@ -238,7 +241,7 @@ const close=()=>{links.forEach(l=>l.c.end());links=[];clearInterval(netTimer);$(
 
 /* ---------- Host: keeps the player list and decides who was first ---------- */
 let G=null,lastPub=0,seen={};
-const publish=()=>{lastPub=Date.now();send('state',{seq:G.seq,round:G.round,started:!!G.started,win:G.win,players:G.players})};
+const publish=()=>{lastPub=Date.now();send('state',{seq:G.seq,round:G.round,started:!!G.started,win:G.win,order:G.order,players:G.players})};
 const changed=()=>{G.seq++;save('host',G);publish();drawHost()};
 // A buzzer is free if nobody else has it. Once all 10 are taken, they can be shared.
 const canUse=(players,id,i)=>!players.some(p=>p.id!==id&&p.i===i)||sounds.every((_,j)=>players.some(p=>p.i===j));
@@ -260,17 +263,25 @@ const fromPlayer=m=>{
     if(ch)changed();else if(ask||okI(m.want)||Date.now()-lastPub>700)publish();
   }
   if(m.t==='buzz'&&G.started&&p&&p.i!==null&&m.round===G.round){
-    if(!G.win){G.win={...p};changed();sound(p.i)}else publish();
+    if(G.order.some(x=>x.id===p.id)){publish();return}
+    G.order.push({...p});
+    const first=!G.win;if(first)G.win=G.order[0];
+    changed();if(first)sound(p.i);
   }
 };
+const place=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 const drawHost=()=>{
+  $('order').replaceChildren(...G.order.slice(1).map((p,k)=>{
+    const li=document.createElement('li'),s=document.createElement('span');
+    li.innerHTML=dome(p.i);s.textContent=place(k+2)+' '+p.name;li.append(s);return li;
+  }));
   $('hdome').innerHTML=G.win?dome(G.win.i):'';
   const n=G.players.length,ready=G.players.filter(p=>p.i!==null).length;
-  $('hsay').textContent=G.win?G.win.name:G.started?'Ready to buzz':n?ready+' of '+n+' ready':'Waiting for players';
-  $('hsub').textContent=G.win?'buzzed first!':'';
-  $('next').textContent=G.started?'Reset buzzers':'Start';
-  $('next').disabled=G.started?!G.win:!ready;
-  $('count').textContent=G.players.length===1?'1 player':G.players.length+' players';
+  $('hsay').textContent=G.win?G.win.name:G.started?'Question '+G.round:n?ready+' of '+n+' ready':'Waiting for players';
+  $('hsub').textContent=G.win?'buzzed first!':G.started?'Ready to buzz':'';
+  $('next').textContent=G.started?'Next question':'Start';
+  $('next').disabled=!G.started&&!ready;
+  $('count').textContent=(G.win?'Question '+G.round+' · ':'')+(n===1?'1 player':n+' players');
   $('list').replaceChildren(...G.players.map(p=>{
     const li=document.createElement('li'),s=document.createElement('span');
     if(p.i!==null)li.innerHTML=dome(p.i);s.textContent=p.name+(p.i===null?' (choosing)':'');li.append(s);
@@ -280,7 +291,8 @@ const drawHost=()=>{
 };
 let hostTimer;
 const startHost=g=>{
-  G=g||{code:rand(4,LETTERS),seq:Date.now(),round:1,started:false,win:null,players:[]};
+  G=g||{code:rand(4,LETTERS),seq:Date.now(),round:1,started:false,win:null,order:[],players:[]};
+  G.order=G.order||(G.win?[G.win]:[]);
   save('host',G);show('host');awake();
   $('hcode').textContent=G.code;
   const web=/^https?:$/.test(location.protocol),url=location.href.split('#')[0]+'#'+G.code;
@@ -292,7 +304,7 @@ const startHost=g=>{
   clearInterval(hostTimer);hostTimer=setInterval(()=>{publish();drawHost()},2500);
   drawHost();
 };
-const next=()=>{if(G&&G.win){G.win=null;G.round++;changed()}};
+const next=()=>{if(G&&G.started){G.win=null;G.order=[];G.round++;changed()}};
 $('hostbtn').addEventListener('click',()=>startHost());
 $('next').addEventListener('click',()=>{if(G&&!G.started){if(G.players.some(p=>p.i!==null)){G.started=true;changed()}}else next()});
 addEventListener('keydown',e=>{if(G&&e.code==='Space'&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();next()}});
@@ -307,16 +319,18 @@ $('end').addEventListener('click',()=>{
 /* ---------- Player ---------- */
 let P=null,S=null,heard=0,joined=0,pending=0,playTimer,buzzTimer;
 const hi=want=>send('players',{t:'hi',id:P.id,name:P.name,want});
+const myPlace=()=>S?S.order.findIndex(x=>x&&x.id===P.id)+1:0; // 0 means not buzzed yet
 const me=()=>S&&S.players.find(p=>p.id===P.id);
 const fromHost=m=>{
   if(!P||typeof m.seq!=='number'||(S&&m.seq<S.seq))return;
   if(m.end){leave('The host ended the game.');return}
   if(!Array.isArray(m.players)||!Number.isInteger(m.round))return;
   if(!m.players.every(p=>p&&(p.i===null||okI(p.i))&&typeof p.name==='string')||(m.win&&!(okI(m.win.i)&&typeof m.win.name==='string')))return;
+  if(!Array.isArray(m.order))m.order=m.win?[m.win]:[];
   const before=S;heard=Date.now();S=m;
   if(!before||before.round!==m.round)pending=0;
+  if(myPlace())pending=0;
   if(m.win){
-    pending=0;
     if(m.win.id===P.id&&before&&!(before.win&&before.round===m.round))sound(m.win.i);
   }
   settle();drawPlay();
@@ -331,7 +345,7 @@ const settle=()=>{ // has the host answered our choice of buzzer?
 const drawPlay=()=>{
   const p=me(),live=p&&Date.now()-heard<9000,has=p&&p.i!==null;
   if(S&&S.started&&has){choosing=false;want=null}
-  const pick=live&&(!has||choosing),ready=live&&has&&S.started&&!S.win;
+  const pick=live&&(!has||choosing),at=myPlace(),ready=live&&has&&S.started&&!at;
   $('chooser').hidden=!pick;$('stage').hidden=pick;$('change').hidden=!live||!has||S.started||pick;
   $('top').hidden=!!(live&&has&&S.started); // during the game, only the buzzer shows
   if(pick){
@@ -345,8 +359,8 @@ const drawPlay=()=>{
   }
   $('say').textContent=!live?(Date.now()-joined>9000?(S?'Waiting for the host…':'No game found. Check the code.'):'Joining…')
     :!S.started?'Waiting for the host to start'
-    :S.win?(S.win.id===P.id?'You’re first!':S.win.name+' was first'):pending?'Buzzing…':'';
-  $('buzz').classList.toggle('off',!(ready||(live&&S.win&&S.win.id===P.id)));
+    :at?(at===1?'You’re first!':'You’re '+place(at)):pending?'Buzzing…':S.win?S.win.name+' was first':'';
+  $('buzz').classList.toggle('off',!(ready||(live&&at===1)));
   $('buzz').setAttribute('aria-disabled',!ready);
   $('buzz').hidden=!has;
   if(has&&shape!==p.i){shape=p.i;$('buzz').innerHTML=dome(p.i)}
@@ -368,7 +382,7 @@ const leave=msg=>{
   show('home');
 };
 const buzz=()=>{
-  if(!S||!S.started||S.win||pending||choosing||!me()||me().i===null||Date.now()-heard>9000)return;
+  if(!S||!S.started||myPlace()||pending||choosing||!me()||me().i===null||Date.now()-heard>9000)return;
   const round=pending=S.round,go=()=>{
     if(!P||pending!==round){clearInterval(buzzTimer);return}
     send('players',{t:'buzz',id:P.id,round});
