@@ -9,9 +9,10 @@ Open the live link in the **About** section of this repository.
 **Host**
 
 1. Tap **Host a game**. You'll see a 4-letter code and a QR code.
-2. Wait for everyone to join, then read out a question.
-3. The first player to buzz fills your screen and their sound plays.
-4. Tap **Reset buzzers** (or press the space bar) for the next question.
+2. Wait for everyone to join and choose a buzzer. Your screen shows how many are ready.
+3. Tap **Start**. Each player's phone now shows just their buzzer.
+4. Read out a question. The name of the first player to buzz fills your screen and their sound plays.
+5. Tap **Reset buzzers** (or press the space bar) for the next question.
 
 Keep the host screen open during the game.
 
@@ -20,9 +21,9 @@ Keep the host screen open during the game.
 1. Scan the QR code, or open the link and type the code.
 2. Enter your name and tap **Join**.
 3. Tap the buzzers to hear them, then tap **Use this buzzer** on your favorite.
-4. Hit the big button to buzz in.
+4. When the host starts, hit the big button to buzz in.
 
-Taken buzzers are grayed out. Once all 10 are taken, extra players can share one. Tap **Change my buzzer** to switch between questions.
+Taken buzzers are grayed out. Once all 10 are taken, extra players can share one. Tap **Change my buzzer** to switch before the host starts. You can still join after the start.
 
 **The buzzers:** classic buzzer, duck, cow, trumpet, evil laugh, drums, ding dong, electric guitar, boing and clown horn.
 
