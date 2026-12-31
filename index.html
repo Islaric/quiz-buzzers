@@ -394,6 +394,7 @@ const drawQuiz=p=>{
     if(q.opts){msg='Pick your answer';opts=q.opts.map((t,k)=>[k,'ABCD'[k],t,q.no.includes(k)])}
     else if(q.typed){msg='Answer sent';sub='“'+q.typed+'” Waiting for the host'}
     else{msg='What’s your answer?';form=true}
+    if(q.left!=null&&!q.typed)sub=q.left+(q.left===1?' second':' seconds');
   }else if(q.v==='word'){
     if(q.ph==='done'){msg=q.win?(mine?'You got it!':name+' got it!'):'Nobody got it';sub=q.win&&mine?'+'+q.pts+' points':''}
     else if(!mine){msg=name+(q.ph==='play'?' is guessing':' is up next');sub='Watch the screen'}
@@ -453,6 +454,8 @@ $('qform').addEventListener('submit',e=>{
   e.preventDefault();const v=$('qtext').value.trim(),q=S&&S.q;if(!v||!q)return;
   if(q.v==='buzz')doAct({a:'text',v,tk:q.tk});else if(q.v==='quick')doAct({a:'quick',v,n:q.n});
 });
+// Share what's been typed so far, so it still counts if time runs out
+$('qtext').addEventListener('input',()=>{const q=S&&S.q;if(q&&q.v==='buzz'&&q.who===P.id&&!act)send('players',{t:'draft',id:P.id,m:stamp(),v:$('qtext').value,tk:q.tk})});
 $('qpass').addEventListener('click',()=>{if(S&&S.q&&S.q.v==='quick'){doAct({a:'pass',n:S.q.n});$('qtext').focus()}});
 let shape=null,choosing=false,sel=null,want=null,wantTimer,note='';
 $('pick').innerHTML=sounds.map(([n],i)=>`<button data-i="${i}" aria-pressed="false">${dome(i)}${n}</button>`).join('');
