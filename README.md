@@ -2,9 +2,11 @@
 
 Buzz in on your own phone. The host shares a code, players join, and you see who buzzed first, second, third and so on. There's nothing to install and no account to create.
 
+**Play now: https://islaric.github.io/quiz-buzzers/**
+
 ## Play
 
-Open the live link in the **About** section of this repository.
+Open https://islaric.github.io/quiz-buzzers/ on any phone, tablet or computer.
 
 **Host**
 
@@ -25,7 +27,19 @@ Keep the host screen open during the game.
 
 Taken buzzers are grayed out. Once all 10 are taken, extra players can share one. Tap **Change my buzzer** to switch before the host starts. You can still join after the start.
 
-**The buzzers:** classic buzzer, duck, cow, trumpet, evil laugh, drums, ding dong, electric guitar, boing and clown horn.
+**The buzzers:** classic buzzer, duck, cow, trumpet, evil laugh, drums, ding dong, electric guitar, boing and clown horn. Their colors come from Qatar: maroon, palm green, pearl, Gulf blue, desert rose, dhow wood, gold, Sadu red, sunset and turquoise.
+
+## Use it as a quiz controller
+
+The same page can also be the answer pad for a separate quiz screen that's linked to it. Teams join with the code on that screen, and their phone changes to suit the round:
+
+- **Buzz, then tap** A, B, C or D
+- **Buzz, then type** an answer, with a countdown
+- **Wordle-style keyboard** when it's their turn
+- **Pick a category**, then type answers or pass against the clock
+- **Score and place** between rounds
+
+The quiz screen isn't included in this repository. To run your own questions without one, use **Host a game** and read them aloud.
 
 ## Download and run your own copy
 
@@ -39,11 +53,11 @@ You can also double-click `index.html` to host from a computer. Players still ne
 
 - Every device needs an internet connection.
 - The order is based on when buzzes reach the host, so a slow connection can cost a player a moment.
-- Phones connect through free public message relays (EMQX and HiveMQ). Names and buzzes aren't private, so use first names or nicknames. The relays come with no uptime guarantee, so do a quick test before a big event.
+- Phones connect through free public message relays (EMQX and HiveMQ). Names, buzzes and answers aren't private, so use first names or nicknames. The relays come with no uptime guarantee, so do a quick test before a big event.
 - It's made for friendly quizzes and isn't cheat-proof.
 
 ## Something not working?
 
 - **No sound:** turn up the volume, turn off silent mode on iPhones, and tap the screen once.
-- **No game found:** check the code, and make sure the host's screen is open and awake.
+- **No game found:** check the code, and make sure the host's screen is open and awake. If it still doesn't work, close the page and scan the code again to get the latest version.
 - **Stuck on "Connecting…":** some work and school networks block the relays. Try mobile data.
